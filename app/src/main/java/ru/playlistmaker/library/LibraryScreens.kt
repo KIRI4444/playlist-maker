@@ -193,6 +193,6 @@ private fun ConfirmDialog(message: Int, onConfirm: () -> Unit, onDismiss: () -> 
 
 @Composable
 private fun PlaylistCover(path: String?, modifier: Modifier = Modifier) {
-    if (path == null) Box(modifier, contentAlignment = Alignment.Center) { FigmaIcon("add_photo", Modifier.fillMaxSize()) }
+    if (path == null) Box(modifier, contentAlignment = Alignment.Center) { FigmaIcon("add_photo", Modifier.sizeIn(maxWidth = 100.dp, maxHeight = 100.dp).fillMaxSize()) }
     else TrackArtwork(path, modifier)
 }
