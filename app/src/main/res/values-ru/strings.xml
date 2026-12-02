@@ -19,4 +19,10 @@
     <string name="retry">Обновить</string>
     <string name="nothing_found">Ничего не найдено</string>
     <string name="track_details">Трек</string>
+    <string name="play">Слушать</string>
+    <string name="pause">Пауза</string>
+    <string name="preview_error">Не удалось воспроизвести отрывок.</string>
+    <string name="preview_unavailable">Отрывок недоступен.</string>
+    <string name="playback_speed">Скорость: %1$.2fx</string>
+    <string name="choose_speed">Скорость воспроизведения</string>
 </resources>
