@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -14,6 +15,8 @@ import ru.playlistmaker.ui.theme.ThemePreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.core.view.WindowCompat
 import org.koin.core.context.GlobalContext
 import ru.playlistmaker.ui.SearchViewModel
 import ru.playlistmaker.library.LibraryViewModel
@@ -43,8 +46,12 @@ class MainActivity : ComponentActivity() {
             val preferences = remember { ThemePreferences(applicationContext) }
             val dark by preferences.dark.collectAsState(initial = false)
             val scope = rememberCoroutineScope()
+            val navController = rememberNavController()
+            val entry by navController.currentBackStackEntryAsState()
+            val isHome = entry?.destination?.route == PlaylistScreen.HOME.name
+            SideEffect { WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !dark && !isHome }
             PlaylistTheme(dark) {
-                PlaylistHost(rememberNavController(), searchViewModel, libraryViewModel, dark) { value ->
+                PlaylistHost(navController, searchViewModel, libraryViewModel, dark) { value ->
                     scope.launch { preferences.setDark(value) }
                 }
             }
