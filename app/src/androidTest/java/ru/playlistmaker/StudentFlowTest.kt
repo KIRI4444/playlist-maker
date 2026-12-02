@@ -74,7 +74,7 @@ class StudentFlowTest {
         compose.waitUntil(10000) { compose.onAllNodesWithContentDescription(text(R.string.add_to_favorites)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription(text(R.string.add_to_favorites)).performClick()
         compose.onNodeWithContentDescription(text(R.string.remove_from_favorites)).assertExists()
-        compose.onNodeWithText(text(R.string.add_to_playlist)).performClick()
+        compose.onNodeWithContentDescription(text(R.string.add_to_playlist)).performClick()
         waitFor("My Playlist")
         compose.onNodeWithText("My Playlist").performClick()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
