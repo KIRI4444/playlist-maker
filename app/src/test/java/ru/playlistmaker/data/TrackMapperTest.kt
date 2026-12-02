@@ -12,6 +12,7 @@ class TrackMapperTest {
         assertEquals("Song", track.name)
         assertEquals("Artist", track.artist)
         assertEquals(61000L, track.durationMillis)
+        assertEquals("01:01", track.formattedDuration)
         assertEquals("https://example.com/preview", track.previewUrl)
     }
 

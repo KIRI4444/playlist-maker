@@ -28,7 +28,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.Locale
 import ru.playlistmaker.domain.Track
 import ru.playlistmaker.ui.SearchState
 import ru.playlistmaker.ui.SearchViewModel
@@ -71,7 +70,7 @@ fun SearchScreen(viewModel: SearchViewModel, library: LibraryViewModel, onBack: 
                 TextButton(onClick = { library.clearHistory() }) { Text(stringResource(R.string.clear_history)) }
             }
             SearchState.Searching -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            SearchState.Fail -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            is SearchState.Fail -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.search_error))
                 Button(onClick = viewModel::retry) { Text(stringResource(R.string.retry)) }
             }
@@ -92,29 +91,25 @@ private fun TrackRow(track: Track, onClick: () -> Unit) {
             Text(track.name, style = MaterialTheme.typography.bodyLarge)
             Text(track.artist, style = MaterialTheme.typography.bodySmall)
         }
-        Text(formatDuration(track.durationMillis))
+        Text(track.formattedDuration)
     }
-}
-
-fun formatDuration(milliseconds: Long): String {
-    val seconds = milliseconds.coerceAtLeast(0) / 1000
-    return String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60)
 }
 
 @Composable
 fun TrackArtwork(url: String?, modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var bitmap by remember(url) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(url) {
         bitmap = withContext(Dispatchers.IO) {
             try {
-                if (url == null || !url.startsWith("https://")) null else {
+                if (url == null) null else if (url.startsWith("content://")) { context.contentResolver.openInputStream(android.net.Uri.parse(url))?.use { BitmapFactory.decodeStream(it)?.asImageBitmap() } } else if (url.startsWith("/")) { BitmapFactory.decodeFile(url)?.asImageBitmap() } else if (url.startsWith("https://")) {
                     val connection = URL(url).openConnection() as HttpURLConnection
                     try {
                         connection.connectTimeout = 5000
                         connection.readTimeout = 5000
                         connection.inputStream.use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
                     } finally { connection.disconnect() }
-                }
+                } else null
             } catch (_: Exception) { null }
         }
     }

@@ -1,5 +1,9 @@
 package ru.playlistmaker.library
 
+import android.content.Context
+import android.net.Uri
+import java.io.File
+import java.util.UUID
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -9,7 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.playlistmaker.domain.Track
 
-class LibraryViewModel(private val db: LibraryDatabase, private val historyStore: SearchHistory) : ViewModel() {
+class LibraryViewModel(private val db: LibraryRepository, private val historyStore: SearchHistory, private val context: Context) : ViewModel() {
     private val mutablePlaylists = MutableStateFlow<List<Playlist>>(emptyList())
     val playlists = mutablePlaylists.asStateFlow()
     private val mutableFavorites = MutableStateFlow<List<Track>>(emptyList())
@@ -36,10 +40,18 @@ class LibraryViewModel(private val db: LibraryDatabase, private val historyStore
         mutableFavorites.value = data.second
         playlistId?.let { loadPlaylistNow(it) }
     }
-    fun create(name: String, description: String, onCreated: () -> Unit) = viewModelScope.launch {
+    fun create(name: String, description: String, coverUri: String?, onCreated: () -> Unit, onError: () -> Unit) = viewModelScope.launch {
         if (name.isBlank()) return@launch
-        withContext(Dispatchers.IO) { db.createPlaylist(name, description) }
+        try { withContext(Dispatchers.IO) {
+            val coverPath = coverUri?.let { uri ->
+                val file = File(context.filesDir, "playlist-cover-${UUID.randomUUID()}.jpg")
+                try { context.contentResolver.openInputStream(Uri.parse(uri))!!.use { input -> file.outputStream().use { input.copyTo(it) } }; file.absolutePath }
+                catch (error: Exception) { file.delete(); throw error }
+            }
+            db.createPlaylist(name, description, coverPath)
+        }
         refresh(); onCreated()
+        } catch (error: kotlinx.coroutines.CancellationException) { throw error } catch (_: Exception) { onError() }
     }
     fun saveAndOpen(track: Track, onReady: (Long) -> Unit) = viewModelScope.launch {
         withContext(Dispatchers.IO) { db.storeTrack(track); historyStore.add(track.id) }
@@ -51,10 +63,19 @@ class LibraryViewModel(private val db: LibraryDatabase, private val historyStore
         mutableTrack.value = result.first
         mutableFavorite.value = result.second
     }
-    fun toggleFavorite() = viewModelScope.launch {
-        val selected = mutableTrack.value ?: return@launch
-        mutableFavorite.value = withContext(Dispatchers.IO) { db.toggleFavorite(selected) }
-        refresh()
+    private var favoriteUpdating = false
+    fun toggleFavorite() {
+        val selected = mutableTrack.value ?: return
+        if (favoriteUpdating) return
+        val previous = mutableFavorite.value
+        mutableFavorite.value = !previous
+        favoriteUpdating = true
+        viewModelScope.launch {
+            try { mutableFavorite.value = withContext(Dispatchers.IO) { db.toggleFavorite(selected) }; refresh() }
+            catch (error: kotlinx.coroutines.CancellationException) { throw error }
+            catch (error: Exception) { mutableFavorite.value = previous }
+            finally { favoriteUpdating = false }
+        }
     }
     fun removeFavorite(track: Track) = viewModelScope.launch {
         withContext(Dispatchers.IO) { db.removeFavorite(track.id) }

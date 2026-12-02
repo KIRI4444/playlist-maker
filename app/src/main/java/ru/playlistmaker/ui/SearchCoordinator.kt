@@ -14,7 +14,7 @@ sealed interface SearchState {
     data object Initial : SearchState
     data object Searching : SearchState
     data class Success(val tracks: List<Track>) : SearchState
-    data object Fail : SearchState
+    data class Fail(val error: Throwable) : SearchState
 }
 
 class SearchCoordinator(private val repository: TracksRepository, private val scope: CoroutineScope, private val debounceMillis: Long = 400) {
@@ -35,7 +35,7 @@ class SearchCoordinator(private val repository: TracksRepository, private val sc
             mutableState.value = SearchState.Searching
             try { mutableState.value = SearchState.Success(repository.searchTracks(cleaned)) }
             catch (error: CancellationException) { throw error }
-            catch (_: Exception) { mutableState.value = SearchState.Fail }
+            catch (error: Exception) { mutableState.value = SearchState.Fail(error) }
         }
     }
     fun clear() { searchJob?.cancel(); mutableState.value = SearchState.Initial }

@@ -34,7 +34,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             launch(Intent.createChooser(send, shareTitle))
         }
         SettingsRow(R.string.write_developers) {
-            val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+            val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${Uri.encode(email)}")).apply {
                 putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
                 putExtra(Intent.EXTRA_SUBJECT, subject)
                 putExtra(Intent.EXTRA_TEXT, body)

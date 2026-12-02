@@ -1,6 +1,10 @@
 package ru.playlistmaker.library
 
 import android.widget.Toast
+import android.content.Intent
+import android.provider.MediaStore
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -20,7 +24,6 @@ import ru.playlistmaker.R
 import ru.playlistmaker.ScreenHeader
 import ru.playlistmaker.TrackArtwork
 import ru.playlistmaker.domain.Track
-import ru.playlistmaker.formatDuration
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -36,9 +39,12 @@ fun PlaylistsScreen(vm: LibraryViewModel, onBack: () -> Unit, onCreate: () -> Un
             ScreenHeader(R.string.playlists, onBack)
             if (playlists.isEmpty()) Text(stringResource(R.string.no_playlists))
             LazyColumn { items(playlists, key = { it.id }) { playlist ->
-                Column(Modifier.fillMaxWidth().combinedClickable(onClick = { onOpen(playlist.id) }, onLongClick = { source = playlist }).padding(vertical = 16.dp)) {
-                    Text(playlist.name, style = MaterialTheme.typography.titleMedium)
-                    Text(pluralStringResource(R.plurals.track_count, playlist.trackCount, playlist.trackCount))
+                Row(Modifier.fillMaxWidth().combinedClickable(onClick = { onOpen(playlist.id) }, onLongClick = { source = playlist }).padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TrackArtwork(playlist.coverPath, Modifier.size(56.dp))
+                    Column(Modifier.padding(start = 12.dp)) {
+                        Text(playlist.name, style = MaterialTheme.typography.titleMedium)
+                        Text(pluralStringResource(R.plurals.track_count, playlist.trackCount, playlist.trackCount))
+                    }
                 }
             } }
         }
@@ -68,11 +74,19 @@ fun PlaylistsScreen(vm: LibraryViewModel, onBack: () -> Unit, onCreate: () -> Un
 fun NewPlaylistScreen(vm: LibraryViewModel, onBack: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
+    var coverUri by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val saveError = stringResource(R.string.playlist_save_error)
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) coverUri = result.data?.data?.toString()
+    }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ScreenHeader(R.string.new_playlist, onBack)
+        TrackArtwork(coverUri, Modifier.size(120.dp).clickable { picker.launch(Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).setType("image/*")) })
+        TextButton(onClick = { picker.launch(Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).setType("image/*")) }) { Text(stringResource(R.string.choose_cover)) }
         OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.playlist_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text(stringResource(R.string.playlist_description)) }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = { vm.create(name, description, onBack) }, enabled = name.isNotBlank(), modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.create)) }
+        Button(onClick = { vm.create(name, description, coverUri, onBack) { Toast.makeText(context, saveError, Toast.LENGTH_LONG).show() } }, enabled = name.isNotBlank(), modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.create)) }
     }
 }
 
@@ -89,7 +103,7 @@ fun FavoritesScreen(vm: LibraryViewModel, onBack: () -> Unit, onTrack: (Long) ->
             Row(Modifier.fillMaxWidth().combinedClickable(onClick = { onTrack(track.id) }, onLongClick = { remove = track }).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 TrackArtwork(track.artworkUrl, Modifier.size(56.dp))
                 Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(track.name); Text(track.artist, style = MaterialTheme.typography.bodySmall) }
-                Text(formatDuration(track.durationMillis))
+                Text(track.formattedDuration)
             }
         } }
     }
@@ -111,6 +125,7 @@ fun PlaylistDetailsScreen(vm: LibraryViewModel, id: Long, onBack: () -> Unit, on
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         ScreenHeader(R.string.playlists, onBack)
         playlist?.takeIf { it.id == id }?.let { current ->
+            TrackArtwork(current.coverPath, Modifier.size(140.dp))
             Text(current.name, style = MaterialTheme.typography.headlineSmall)
             if (current.description.isNotBlank()) Text(current.description)
             Text(pluralStringResource(R.plurals.track_count, current.trackCount, current.trackCount))
@@ -120,7 +135,8 @@ fun PlaylistDetailsScreen(vm: LibraryViewModel, id: Long, onBack: () -> Unit, on
             }
             LazyColumn { items(tracks, key = { it.id }) { track ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).combinedClickable(onClick = { onTrack(track.id) }, onLongClick = { removeTrack = track })) { Text(track.name); Text(track.artist, style = MaterialTheme.typography.bodySmall) }
+                    TrackArtwork(track.artworkUrl, Modifier.size(56.dp))
+                    Column(Modifier.weight(1f).combinedClickable(onClick = { onTrack(track.id) }, onLongClick = { removeTrack = track }).padding(start = 12.dp)) { Text(track.name); Text(track.artist, style = MaterialTheme.typography.bodySmall); Text(track.formattedDuration) }
                     TextButton(onClick = { removeTrack = track }) { Text(stringResource(R.string.remove_track)) }
                 }
             } }

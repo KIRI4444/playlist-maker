@@ -54,4 +54,6 @@
     <string name="search_history">Search history</string>
     <string name="clear_history">Clear history</string>
     <string name="merged_playlists">%1$s merged with %2$s</string>
+    <string name="choose_cover">Choose cover</string>
+    <string name="playlist_save_error">Could not save the playlist or read its cover.</string>
 </resources>

@@ -7,6 +7,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
 import ru.playlistmaker.library.LibraryViewModel
@@ -38,9 +40,10 @@ fun TrackDetailsScreen(track: Track?, vm: LibraryViewModel, onBack: () -> Unit, 
             Spacer(Modifier.height(16.dp))
             Text(track.name, style = MaterialTheme.typography.headlineSmall)
             Text(track.artist, style = MaterialTheme.typography.bodyLarge)
-            Text(formatDuration(track.durationMillis))
+            Text(track.formattedDuration)
             Row {
-                TextButton(onClick = { vm.toggleFavorite() }) { Text(stringResource(if (favorite) R.string.remove_from_favorites else R.string.add_to_favorites)) }
+                val favoriteLabel = stringResource(if (favorite) R.string.remove_from_favorites else R.string.add_to_favorites)
+                IconButton(onClick = { vm.toggleFavorite() }, modifier = Modifier.semantics { contentDescription = favoriteLabel }) { Text(if (favorite) "♥" else "♡", style = MaterialTheme.typography.headlineMedium) }
                 TextButton(onClick = { showPlaylists = true }) { Text(stringResource(R.string.add_to_playlist)) }
             }
             Spacer(Modifier.height(20.dp))

@@ -52,4 +52,6 @@
     <string name="search_history">История поиска</string>
     <string name="clear_history">Очистить историю</string>
     <string name="merged_playlists">%1$s слит с %2$s</string>
+    <string name="choose_cover">Выбрать обложку</string>
+    <string name="playlist_save_error">Не удалось сохранить плейлист или прочитать обложку.</string>
 </resources>

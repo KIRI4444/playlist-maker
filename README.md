@@ -6,4 +6,4 @@
 
 Для сборки нужны JDK 21 и Android SDK 37. Сборка: `./gradlew assembleDebug`. Модульные тесты: `./gradlew testDebugUnitTest`. Тесты базы на устройстве: `./gradlew connectedDebugAndroidTest`.
 
-Откройте проект в Android Studio с JDK 21 и установленным Android SDK 37. Запустите конфигурацию приложения на устройстве с Android 7.0 или новее. Текущие версии Android Gradle Plugin и Kotlin указаны в `gradle/libs.versions.toml`. Финальная проверка описана в `checklists/sprint-12.md`.
+Откройте проект в Android Studio 2026.1 с JDK 21 и установленным Android SDK 37. Запустите конфигурацию приложения на устройстве с Android 7.0 или новее. Текущие версии Android Gradle Plugin и Kotlin указаны в `gradle/libs.versions.toml`. Финальная проверка описана в `checklists/sprint-12.md`.
