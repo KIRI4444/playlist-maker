@@ -12,9 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import ru.playlistmaker.ui.theme.FigmaIcon
+import ru.playlistmaker.ui.theme.LocalPlaylistDark
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(darkTheme: Boolean = false, onDarkThemeChange: (Boolean) -> Unit = {}, onBack: () -> Unit) {
     val context = LocalContext.current
     val shareText = stringResource(R.string.share_text)
     val shareTitle = stringResource(R.string.share_chooser)
@@ -29,11 +32,15 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         ScreenHeader(R.string.settings, onBack)
-        SettingsRow(R.string.share_app) {
+        Row(Modifier.fillMaxWidth().height(61.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.dark_theme), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Switch(checked = darkTheme, onCheckedChange = onDarkThemeChange)
+        }
+        SettingsRow(R.string.share_app, "share") {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText)
             launch(Intent.createChooser(send, shareTitle))
         }
-        SettingsRow(R.string.write_developers) {
+        SettingsRow(R.string.write_developers, "support") {
             val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${Uri.encode(email)}")).apply {
                 putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
                 putExtra(Intent.EXTRA_SUBJECT, subject)
@@ -41,12 +48,15 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
             launch(mail)
         }
-        SettingsRow(R.string.user_agreement) { launch(Intent(Intent.ACTION_VIEW, Uri.parse(agreement))) }
+        SettingsRow(R.string.user_agreement, "forward") { launch(Intent(Intent.ACTION_VIEW, Uri.parse(agreement))) }
     }
 }
 
 @Composable
-private fun SettingsRow(label: Int, onClick: () -> Unit) {
-    Text(stringResource(label), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 20.dp),
-        style = MaterialTheme.typography.bodyLarge)
+private fun SettingsRow(label: Int, icon: String, onClick: () -> Unit) {
+    val dark = LocalPlaylistDark.current
+    Row(Modifier.fillMaxWidth().height(61.dp).clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(label), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        FigmaIcon(icon + if (dark) "_dark" else "", Modifier.size(24.dp))
+    }
 }

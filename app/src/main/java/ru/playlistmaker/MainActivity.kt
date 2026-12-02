@@ -4,7 +4,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import ru.playlistmaker.ui.theme.PlaylistTheme
+import ru.playlistmaker.ui.theme.ThemePreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.compose.rememberNavController
@@ -33,6 +39,15 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { PlaylistHost(rememberNavController(), searchViewModel, libraryViewModel) } }
+        setContent {
+            val preferences = remember { ThemePreferences(applicationContext) }
+            val dark by preferences.dark.collectAsState(initial = false)
+            val scope = rememberCoroutineScope()
+            PlaylistTheme(dark) {
+                PlaylistHost(rememberNavController(), searchViewModel, libraryViewModel, dark) { value ->
+                    scope.launch { preferences.setDark(value) }
+                }
+            }
+        }
     }
 }

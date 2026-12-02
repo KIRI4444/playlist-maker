@@ -54,4 +54,5 @@
     <string name="merged_playlists">%1$s слит с %2$s</string>
     <string name="choose_cover">Выбрать обложку</string>
     <string name="playlist_save_error">Не удалось сохранить плейлист или прочитать обложку.</string>
+    <string name="dark_theme">Тёмная тема</string>
 </resources>
