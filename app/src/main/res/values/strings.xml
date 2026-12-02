@@ -16,4 +16,9 @@
     <string name="email_body">Thank you for the great app!</string>
     <string name="agreement_url" translatable="false">https://yandex.ru/legal/practicum_offer/</string>
     <string name="no_app_found">No suitable app found</string>
+    <string name="find">Find</string>
+    <string name="search_error">Couldn’t load tracks. Check your connection.</string>
+    <string name="retry">Retry</string>
+    <string name="nothing_found">Nothing found</string>
+    <string name="track_details">Track</string>
 </resources>

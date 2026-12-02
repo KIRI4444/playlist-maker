@@ -1,6 +1,6 @@
 package ru.playlistmaker
 
-enum class PlaylistScreen { HOME, SEARCH, PLAYLISTS, FAVORITES, SETTINGS }
+enum class PlaylistScreen { HOME, SEARCH, PLAYLISTS, FAVORITES, SETTINGS, TRACK }
 
 fun MainDestination.screen(): PlaylistScreen = when (this) {
     MainDestination.SEARCH -> PlaylistScreen.SEARCH
