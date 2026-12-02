@@ -21,4 +21,10 @@
     <string name="retry">Retry</string>
     <string name="nothing_found">Nothing found</string>
     <string name="track_details">Track</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="preview_error">Unable to play this preview.</string>
+    <string name="preview_unavailable">Preview is unavailable.</string>
+    <string name="playback_speed">Speed: %1$.2fx</string>
+    <string name="choose_speed">Playback speed</string>
 </resources>
