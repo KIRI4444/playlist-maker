@@ -45,7 +45,7 @@ class SearchCoordinatorTest {
         val coordinator = SearchCoordinator(repo, this, 0)
         coordinator.search("Muse")
         yield()
-        assertEquals(SearchState.Fail, coordinator.state.value)
+        assertTrue(coordinator.state.value is SearchState.Fail)
         coordinator.retry()
         yield()
         assertTrue(coordinator.state.value is SearchState.Success)

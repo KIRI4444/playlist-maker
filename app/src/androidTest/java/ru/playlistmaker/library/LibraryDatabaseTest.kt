@@ -75,6 +75,19 @@ class LibraryDatabaseTest {
         assertTrue(db.isFavorite(1))
     }
 
+
+    @Test fun playlistCoverAndFavoriteSurviveReopeningDatabase() {
+        val playlistId = db.createPlaylist("Cover", "Description", "/files/cover.jpg")
+        db.toggleFavorite(first)
+        db.close()
+        db = LibraryDatabase(context, name)
+        assertEquals("/files/cover.jpg", db.playlist(playlistId)?.coverPath)
+        assertTrue(db.track(first.id)?.isFavorite == true)
+        db.removeFavorite(first.id)
+        assertFalse(db.isFavorite(first.id))
+        assertTrue(db.favorites().isEmpty())
+    }
+
     @Test fun refreshOfTrackMetadataDoesNotEraseFavorite() {
         assertTrue(db.toggleFavorite(first))
         db.storeTrack(first.copy(name = "Updated"))

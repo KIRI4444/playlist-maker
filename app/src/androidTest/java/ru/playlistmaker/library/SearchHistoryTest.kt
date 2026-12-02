@@ -17,6 +17,8 @@ class SearchHistoryTest {
         history.clear()
         history.add(1); history.add(2); history.add(1)
         assertEquals(listOf(1L, 2L), SearchHistory(context).ids.first())
+        for (id in 3L..14L) history.add(id)
+        assertEquals((14L downTo 5L).toList(), SearchHistory(context).ids.first())
         history.clear()
         assertEquals(emptyList<Long>(), SearchHistory(context).ids.first())
     }
