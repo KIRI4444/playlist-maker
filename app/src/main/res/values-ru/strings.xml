@@ -25,4 +25,28 @@
     <string name="preview_unavailable">Отрывок недоступен.</string>
     <string name="playback_speed">Скорость: %1$.2fx</string>
     <string name="choose_speed">Скорость воспроизведения</string>
+    <string name="no_playlists">Пока нет плейлистов</string>
+    <string name="new_playlist">Новый плейлист</string>
+    <string name="playlist_name">Название</string>
+    <string name="playlist_description">Описание</string>
+    <string name="create">Создать</string>
+    <string name="no_favorites">Пока нет избранных треков</string>
+    <string name="remove_favorite_confirmation">Удалить трек из избранного?</string>
+    <string name="delete_playlist">Удалить плейлист</string>
+    <string name="merge_playlist">Объединить</string>
+    <string name="remove_track">Удалить</string>
+    <string name="delete_playlist_confirmation">Удалить этот плейлист?</string>
+    <string name="remove_track_confirmation">Удалить трек из плейлиста?</string>
+    <string name="choose_merge_target">Выберите плейлист для объединения</string>
+    <string name="no_merge_targets">Сначала создайте ещё один плейлист.</string>
+    <string name="merge_confirmation">Объединить этот плейлист с выбранным и удалить исходный?</string>
+    <string name="cancel">Отмена</string>
+    <string name="confirm">Подтвердить</string>
+    <string name="add_to_favorites">В избранное</string>
+    <string name="remove_from_favorites">Из избранного</string>
+    <string name="add_to_playlist">В плейлист</string>
+    <string name="choose_playlist">Выберите плейлист</string>
+    <string name="added_to_playlist">Добавлено в плейлист</string>
+    <string name="already_in_playlist">Трек уже в плейлисте</string>
+    <plurals name="track_count"><item quantity="one">%d трек</item><item quantity="few">%d трека</item><item quantity="many">%d треков</item><item quantity="other">%d трека</item></plurals>
 </resources>

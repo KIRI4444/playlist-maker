@@ -15,6 +15,7 @@ class TracksRepositoryTest {
                 assertEquals("song", entity)
                 return SearchResponse(listOf(
                     TrackDto(1, "Track", "Artist", 12000, null, null),
+                    TrackDto(1, "Duplicate", "Artist", 12000, null, null),
                     TrackDto(null, "Missing id", "Artist", null, null, null)
                 ))
             }

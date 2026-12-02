@@ -9,6 +9,8 @@ import ru.playlistmaker.data.NetworkClient
 import ru.playlistmaker.data.TracksRepositoryImpl
 import ru.playlistmaker.domain.TracksRepository
 import ru.playlistmaker.ui.SearchViewModel
+import ru.playlistmaker.library.LibraryDatabase
+import ru.playlistmaker.library.LibraryViewModel
 
 class PlaylistApplication : Application() {
     override fun onCreate() {
@@ -20,7 +22,9 @@ class PlaylistApplication : Application() {
                         .addConverterFactory(GsonConverterFactory.create()).build().create(NetworkClient::class.java)
                 }
                 single<TracksRepository> { TracksRepositoryImpl(get()) }
+                single { LibraryDatabase(this@PlaylistApplication) }
                 factory { SearchViewModel(get()) }
+                factory { LibraryViewModel(get()) }
             })
         }
     }
