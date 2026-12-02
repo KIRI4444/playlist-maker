@@ -49,4 +49,6 @@
     <string name="added_to_playlist">Добавлено в плейлист</string>
     <string name="already_in_playlist">Трек уже в плейлисте</string>
     <plurals name="track_count"><item quantity="one">%d трек</item><item quantity="few">%d трека</item><item quantity="many">%d треков</item><item quantity="other">%d трека</item></plurals>
+    <string name="search_history">История поиска</string>
+    <string name="clear_history">Очистить историю</string>
 </resources>

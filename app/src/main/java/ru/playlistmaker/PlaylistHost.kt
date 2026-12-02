@@ -22,7 +22,7 @@ fun PlaylistHost(navController: NavHostController, searchViewModel: SearchViewMo
     NavHost(navController = navController, startDestination = PlaylistScreen.HOME.name) {
         composable(PlaylistScreen.HOME.name) { MainScreen { navController.navigate(it.screen().name) } }
         composable(PlaylistScreen.SEARCH.name) {
-            SearchScreen(searchViewModel, { navController.popBackStack() }) { track -> libraryViewModel.saveAndOpen(track, ::openTrack) }
+            SearchScreen(searchViewModel, libraryViewModel, { navController.popBackStack() }) { track -> libraryViewModel.saveAndOpen(track, ::openTrack) }
         }
         composable("${PlaylistScreen.TRACK.name}/{trackId}", arguments = listOf(navArgument("trackId") { type = NavType.LongType })) { entry ->
             val id = entry.arguments?.getLong("trackId") ?: return@composable

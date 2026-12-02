@@ -1,77 +1,78 @@
 package ru.playlistmaker.library
 
-import android.content.ContentValues
 import android.content.Context
-import android.database.Cursor
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
+import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import ru.playlistmaker.domain.Track
 
 data class Playlist(val id: Long, val name: String, val description: String, val trackCount: Int)
 
-class LibraryDatabase(context: Context, databaseName: String = "playlist-maker.db") : SQLiteOpenHelper(context, databaseName, null, 1) {
-    override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
-    override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE tracks (id INTEGER PRIMARY KEY, name TEXT NOT NULL, artist TEXT NOT NULL, duration INTEGER NOT NULL, artwork TEXT, preview TEXT, favorite INTEGER NOT NULL DEFAULT 0)")
-        db.execSQL("CREATE TABLE playlists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT NOT NULL)")
-        db.execSQL("CREATE TABLE playlist_tracks (playlist_id INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE, track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, added INTEGER NOT NULL, PRIMARY KEY (playlist_id, track_id))")
-    }
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) { error("Migration required: $oldVersion -> $newVersion") }
+@Entity(tableName = "tracks")
+data class TrackEntity(@PrimaryKey val id: Long, val name: String, val artist: String, val duration: Long, val artwork: String?, val preview: String?, val favorite: Boolean)
+@Entity(tableName = "playlists")
+data class PlaylistEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val description: String)
+@Entity(tableName = "playlist_tracks", primaryKeys = ["playlist_id", "track_id"])
+data class PlaylistTrackEntity(@ColumnInfo(name = "playlist_id") val playlistId: Long, @ColumnInfo(name = "track_id") val trackId: Long, val added: Long)
 
-    private fun values(track: Track) = ContentValues().apply {
-        put("id", track.id); put("name", track.name); put("artist", track.artist); put("duration", track.durationMillis)
-        put("artwork", track.artworkUrl); put("preview", track.previewUrl)
-    }
-    private fun saveTrack(db: SQLiteDatabase, track: Track) {
-        val data = values(track)
-        db.insertWithOnConflict("tracks", null, data, SQLiteDatabase.CONFLICT_IGNORE)
-        data.remove("id")
-        db.update("tracks", data, "id = ?", arrayOf(track.id.toString()))
-    }
-    fun storeTrack(track: Track) = writableDatabase.inTransaction { db -> saveTrack(db, track) }
-    fun createPlaylist(name: String, description: String): Long {
-        require(name.trim().isNotEmpty())
-        return writableDatabase.insertOrThrow("playlists", null, ContentValues().apply {
-            put("name", name.trim()); put("description", description.trim())
-        })
-    }
-    fun playlists(): List<Playlist> = readableDatabase.rawQuery(
-        "SELECT p.id,p.name,p.description,COUNT(pt.track_id) FROM playlists p LEFT JOIN playlist_tracks pt ON pt.playlist_id=p.id GROUP BY p.id ORDER BY p.id DESC", null
-    ).use { c -> buildList { while (c.moveToNext()) add(Playlist(c.getLong(0), c.getString(1), c.getString(2), c.getInt(3))) } }
-    fun playlist(id: Long): Playlist? = playlists().firstOrNull { it.id == id }
-    fun track(id: Long): Track? = readableDatabase.rawQuery("SELECT id,name,artist,duration,artwork,preview FROM tracks WHERE id=?", arrayOf(id.toString())).use { c -> if (c.moveToFirst()) c.track() else null }
-    fun isFavorite(id: Long): Boolean = readableDatabase.rawQuery("SELECT favorite FROM tracks WHERE id=?", arrayOf(id.toString())).use { it.moveToFirst() && it.getInt(0) == 1 }
-    fun toggleFavorite(track: Track): Boolean = writableDatabase.inTransaction { db ->
-        saveTrack(db, track)
-        val selected = db.rawQuery("SELECT favorite FROM tracks WHERE id=?", arrayOf(track.id.toString())).use { it.moveToFirst() && it.getInt(0) == 1 }
-        db.update("tracks", ContentValues().apply { put("favorite", if (selected) 0 else 1) }, "id=?", arrayOf(track.id.toString()))
-        !selected
-    }
-    fun favorites(): List<Track> = tracksQuery("SELECT id,name,artist,duration,artwork,preview FROM tracks WHERE favorite=1 ORDER BY id DESC", null)
-    fun removeFavorite(id: Long) { writableDatabase.update("tracks", ContentValues().apply { put("favorite", 0) }, "id=?", arrayOf(id.toString())) }
-    fun playlistTracks(id: Long): List<Track> = tracksQuery("SELECT t.id,t.name,t.artist,t.duration,t.artwork,t.preview FROM tracks t JOIN playlist_tracks pt ON pt.track_id=t.id WHERE pt.playlist_id=? ORDER BY pt.added DESC", arrayOf(id.toString()))
-    private fun tracksQuery(sql: String, args: Array<String>?): List<Track> = readableDatabase.rawQuery(sql, args).use { c -> buildList { while (c.moveToNext()) add(c.track()) } }
-    private fun Cursor.track() = Track(getLong(0), getString(1), getString(2), getLong(3), getString(4), getString(5))
-    fun addToPlaylist(id: Long, track: Track): Boolean = writableDatabase.inTransaction { db ->
-        val exists = db.rawQuery("SELECT 1 FROM playlists WHERE id=?", arrayOf(id.toString())).use { it.moveToFirst() }
-        require(exists)
-        saveTrack(db, track)
-        db.insertWithOnConflict("playlist_tracks", null, ContentValues().apply {
-            put("playlist_id", id); put("track_id", track.id); put("added", System.currentTimeMillis())
-        }, SQLiteDatabase.CONFLICT_IGNORE) != -1L
-    }
-    fun removeTrack(playlistId: Long, trackId: Long) { writableDatabase.delete("playlist_tracks", "playlist_id=? AND track_id=?", arrayOf(playlistId.toString(), trackId.toString())) }
-    fun deletePlaylist(id: Long) { writableDatabase.delete("playlists", "id=?", arrayOf(id.toString())) }
-    fun mergePlaylists(source: Long, target: Long) = writableDatabase.inTransaction { db ->
-        require(source != target)
-        val ids = db.rawQuery("SELECT id FROM playlists WHERE id IN (?,?)", arrayOf(source.toString(), target.toString())).use { it.count }
-        require(ids == 2)
-        db.execSQL("INSERT OR IGNORE INTO playlist_tracks (playlist_id,track_id,added) SELECT ?,track_id,added FROM playlist_tracks WHERE playlist_id=?", arrayOf(target, source))
-        db.delete("playlists", "id=?", arrayOf(source.toString()))
-    }
+private fun TrackEntity.model() = Track(id, name, artist, duration, artwork, preview, favorite)
+private fun Track.entity(favorite: Boolean) = TrackEntity(id, name, artist, durationMillis, artworkUrl, previewUrl, favorite)
+
+@Dao
+abstract class LibraryDao {
+    @Query("SELECT * FROM tracks WHERE id=:id") abstract fun track(id: Long): TrackEntity?
+    @Insert(onConflict = OnConflictStrategy.REPLACE) abstract fun putTrack(track: TrackEntity)
+    @Insert abstract fun createPlaylist(playlist: PlaylistEntity): Long
+    @Query("SELECT p.id,p.name,p.description,COUNT(pt.track_id) AS trackCount FROM playlists p LEFT JOIN playlist_tracks pt ON pt.playlist_id=p.id GROUP BY p.id ORDER BY p.id DESC") abstract fun playlists(): List<Playlist>
+    @Query("SELECT * FROM playlists WHERE id=:id") abstract fun rawPlaylist(id: Long): PlaylistEntity?
+    @Query("SELECT * FROM tracks WHERE favorite=1 ORDER BY id DESC") abstract fun favorites(): List<TrackEntity>
+    @Query("SELECT t.* FROM tracks t JOIN playlist_tracks pt ON pt.track_id=t.id WHERE pt.playlist_id=:id ORDER BY pt.added DESC") abstract fun playlistTracks(id: Long): List<TrackEntity>
+    @Insert(onConflict = OnConflictStrategy.IGNORE) abstract fun insertLink(link: PlaylistTrackEntity): Long
+    @Query("DELETE FROM playlist_tracks WHERE playlist_id=:playlistId AND track_id=:trackId") abstract fun removeTrack(playlistId: Long, trackId: Long)
+    @Query("DELETE FROM playlist_tracks WHERE playlist_id=:id") abstract fun removeLinks(id: Long)
+    @Query("DELETE FROM playlists WHERE id=:id") abstract fun removePlaylist(id: Long)
+    @Query("UPDATE tracks SET favorite=0 WHERE id=:id") abstract fun removeFavorite(id: Long)
+    @Query("INSERT OR IGNORE INTO playlist_tracks (playlist_id,track_id,added) SELECT :target,track_id,added FROM playlist_tracks WHERE playlist_id=:source") abstract fun copyLinks(source: Long, target: Long)
+    @Transaction open fun store(track: Track) { putTrack(track.entity(track(track.id)?.favorite ?: false)) }
+    @Transaction open fun toggle(track: Track): Boolean { val next = !(track(track.id)?.favorite ?: false); putTrack(track.entity(next)); return next }
+    @Transaction open fun add(id: Long, track: Track): Boolean { require(rawPlaylist(id) != null); store(track); return insertLink(PlaylistTrackEntity(id, track.id, System.currentTimeMillis())) != -1L }
+    @Transaction open fun delete(id: Long) { removeLinks(id); removePlaylist(id) }
+    @Transaction open fun merge(source: Long, target: Long) { require(source != target && rawPlaylist(source) != null && rawPlaylist(target) != null); copyLinks(source, target); delete(source) }
 }
 
-private inline fun <T> SQLiteDatabase.inTransaction(block: (SQLiteDatabase) -> T): T {
-    beginTransaction()
-    return try { block(this).also { setTransactionSuccessful() } } finally { endTransaction() }
+@Database(entities = [TrackEntity::class, PlaylistEntity::class, PlaylistTrackEntity::class], version = 2, exportSchema = false)
+abstract class AppDatabase : RoomDatabase() { abstract fun library(): LibraryDao }
+
+class LibraryDatabase(context: Context, databaseName: String = "playlist-maker.db") {
+    private val database = Room.databaseBuilder(context, AppDatabase::class.java, databaseName).addMigrations(MIGRATION_1_2).build()
+    private val dao = database.library()
+    fun close() = database.close()
+    fun storeTrack(track: Track) = dao.store(track)
+    fun createPlaylist(name: String, description: String): Long { require(name.trim().isNotEmpty()); return dao.createPlaylist(PlaylistEntity(name = name.trim(), description = description.trim())) }
+    fun playlists() = dao.playlists()
+    fun playlist(id: Long) = playlists().firstOrNull { it.id == id }
+    fun track(id: Long) = dao.track(id)?.model()
+    fun isFavorite(id: Long) = dao.track(id)?.favorite ?: false
+    fun toggleFavorite(track: Track) = dao.toggle(track)
+    fun favorites() = dao.favorites().map { it.model() }
+    fun removeFavorite(id: Long) = dao.removeFavorite(id)
+    fun playlistTracks(id: Long) = dao.playlistTracks(id).map { it.model() }
+    fun addToPlaylist(id: Long, track: Track) = dao.add(id, track)
+    fun removeTrack(playlistId: Long, trackId: Long) = dao.removeTrack(playlistId, trackId)
+    fun deletePlaylist(id: Long) = dao.delete(id)
+    fun mergePlaylists(source: Long, target: Long) = dao.merge(source, target)
+    companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE tracks_new (id INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL, artist TEXT NOT NULL, duration INTEGER NOT NULL, artwork TEXT, preview TEXT, favorite INTEGER NOT NULL)")
+                db.execSQL("INSERT INTO tracks_new SELECT id,name,artist,duration,artwork,preview,favorite FROM tracks")
+                db.execSQL("CREATE TABLE playlists_new (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL)")
+                db.execSQL("INSERT INTO playlists_new SELECT id,name,description FROM playlists")
+                db.execSQL("CREATE TABLE playlist_tracks_new (playlist_id INTEGER NOT NULL, track_id INTEGER NOT NULL, added INTEGER NOT NULL, PRIMARY KEY(playlist_id,track_id))")
+                db.execSQL("INSERT INTO playlist_tracks_new SELECT playlist_id,track_id,added FROM playlist_tracks")
+                db.execSQL("DROP TABLE playlist_tracks"); db.execSQL("DROP TABLE tracks"); db.execSQL("DROP TABLE playlists")
+                db.execSQL("ALTER TABLE tracks_new RENAME TO tracks"); db.execSQL("ALTER TABLE playlists_new RENAME TO playlists"); db.execSQL("ALTER TABLE playlist_tracks_new RENAME TO playlist_tracks")
+            }
+        }
+    }
 }

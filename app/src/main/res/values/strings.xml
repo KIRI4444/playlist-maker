@@ -51,4 +51,6 @@
     <string name="added_to_playlist">Added to playlist</string>
     <string name="already_in_playlist">Already in playlist</string>
     <plurals name="track_count"><item quantity="one">%d track</item><item quantity="other">%d tracks</item></plurals>
+    <string name="search_history">Search history</string>
+    <string name="clear_history">Clear history</string>
 </resources>
