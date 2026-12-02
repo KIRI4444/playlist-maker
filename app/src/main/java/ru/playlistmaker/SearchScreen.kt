@@ -1,35 +1,105 @@
 package ru.playlistmaker
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+import ru.playlistmaker.domain.Track
+import ru.playlistmaker.ui.SearchState
+import ru.playlistmaker.ui.SearchViewModel
 
 @Composable
-fun SearchScreen(onBack: () -> Unit) {
+fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onTrack: (Track) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
+    val state by viewModel.state.collectAsState()
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         ScreenHeader(R.string.search, onBack)
         OutlinedTextField(
             value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            onValueChange = { query = it; if (it.isBlank()) viewModel.clear() },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
             placeholder = { Text(stringResource(R.string.search)) },
-            leadingIcon = { Text("⌕", style = MaterialTheme.typography.headlineSmall) },
+            leadingIcon = { TextButton(onClick = { viewModel.search(query) }) { Text(stringResource(R.string.find)) } },
             trailingIcon = {
                 if (query.isNotEmpty()) {
-                    val clearLabel = stringResource(R.string.clear_search)
-                    IconButton(onClick = { query = "" }, modifier = Modifier.semantics { contentDescription = clearLabel }) {
-                        Text("×", style = MaterialTheme.typography.headlineSmall)
-                    }
+                    IconButton(onClick = { query = ""; viewModel.clear() }) { Text("×", style = MaterialTheme.typography.headlineSmall) }
                 }
-            }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { viewModel.search(query) })
         )
+        when (val current = state) {
+            SearchState.Initial -> Unit
+            SearchState.Searching -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            SearchState.Fail -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(R.string.search_error))
+                Button(onClick = viewModel::retry) { Text(stringResource(R.string.retry)) }
+            }
+            is SearchState.Success -> if (current.tracks.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.nothing_found)) }
+            } else {
+                LazyColumn { items(current.tracks, key = { it.id }) { track -> TrackRow(track) { onTrack(track) } } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackRow(track: Track, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        TrackArtwork(track.artworkUrl, Modifier.size(56.dp))
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(track.name, style = MaterialTheme.typography.bodyLarge)
+            Text(track.artist, style = MaterialTheme.typography.bodySmall)
+        }
+        Text(formatDuration(track.durationMillis))
+    }
+}
+
+fun formatDuration(milliseconds: Long): String {
+    val seconds = milliseconds.coerceAtLeast(0) / 1000
+    return String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60)
+}
+
+@Composable
+fun TrackArtwork(url: String?, modifier: Modifier = Modifier) {
+    var bitmap by remember(url) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(url) {
+        bitmap = withContext(Dispatchers.IO) {
+            try {
+                if (url == null || !url.startsWith("https://")) null else {
+                    val connection = URL(url).openConnection() as HttpURLConnection
+                    try {
+                        connection.connectTimeout = 5000
+                        connection.readTimeout = 5000
+                        connection.inputStream.use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                    } finally { connection.disconnect() }
+                }
+            } catch (_: Exception) { null }
+        }
+    }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        val image = bitmap
+        if (image != null) Image(image, contentDescription = null, modifier = Modifier.fillMaxSize())
+        else Text("♫", style = MaterialTheme.typography.headlineMedium)
     }
 }
