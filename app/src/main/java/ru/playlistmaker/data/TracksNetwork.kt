@@ -30,6 +30,6 @@ fun TrackDto.toTrackOrNull(): Track? {
 
 class TracksRepositoryImpl(private val client: NetworkClient) : TracksRepository {
     override suspend fun searchTracks(query: String): List<Track> = withContext(Dispatchers.IO) {
-        client.search(query).results.mapNotNull { it.toTrackOrNull() }
+        client.search(query).results.mapNotNull { it.toTrackOrNull() }.distinctBy { it.id }
     }
 }
