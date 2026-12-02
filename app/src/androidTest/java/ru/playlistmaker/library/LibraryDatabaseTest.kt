@@ -54,6 +54,27 @@ class LibraryDatabaseTest {
         assertEquals(1, db.playlistTracks(target).size)
     }
 
+
+    @Test fun migratesExistingSqliteLibraryWithoutLosingData() {
+        db.close()
+        context.deleteDatabase(name)
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { old ->
+            old.execSQL("CREATE TABLE tracks (id INTEGER PRIMARY KEY, name TEXT NOT NULL, artist TEXT NOT NULL, duration INTEGER NOT NULL, artwork TEXT, preview TEXT, favorite INTEGER NOT NULL DEFAULT 0)")
+            old.execSQL("CREATE TABLE playlists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT NOT NULL)")
+            old.execSQL("CREATE TABLE playlist_tracks (playlist_id INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE, track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE, added INTEGER NOT NULL, PRIMARY KEY (playlist_id, track_id))")
+            old.execSQL("INSERT INTO tracks VALUES (1,'First','Artist',1000,NULL,NULL,1)")
+            old.execSQL("INSERT INTO playlists VALUES (1,'Saved','Description')")
+            old.execSQL("INSERT INTO playlist_tracks VALUES (1,1,1)")
+            old.version = 1
+        }
+        db = LibraryDatabase(context, name)
+        assertEquals("Saved", db.playlist(1)?.name)
+        assertEquals(listOf(1L), db.playlistTracks(1).map { it.id })
+        assertTrue(db.isFavorite(1))
+        db.storeTrack(first.copy(name = "Updated"))
+        assertTrue(db.isFavorite(1))
+    }
+
     @Test fun refreshOfTrackMetadataDoesNotEraseFavorite() {
         assertTrue(db.toggleFavorite(first))
         db.storeTrack(first.copy(name = "Updated"))

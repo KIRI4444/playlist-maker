@@ -32,11 +32,13 @@ import java.util.Locale
 import ru.playlistmaker.domain.Track
 import ru.playlistmaker.ui.SearchState
 import ru.playlistmaker.ui.SearchViewModel
+import ru.playlistmaker.library.LibraryViewModel
 
 @Composable
-fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onTrack: (Track) -> Unit) {
+fun SearchScreen(viewModel: SearchViewModel, library: LibraryViewModel, onBack: () -> Unit, onTrack: (Track) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val state by viewModel.state.collectAsState()
+    val history by library.history.collectAsState()
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         ScreenHeader(R.string.search, onBack)
         OutlinedTextField(
@@ -63,7 +65,11 @@ fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onTrack: (Track
             keyboardActions = KeyboardActions(onSearch = { viewModel.search(query) })
         )
         when (val current = state) {
-            SearchState.Initial -> Unit
+            SearchState.Initial -> if (history.isNotEmpty()) {
+                Text(stringResource(R.string.search_history), style = MaterialTheme.typography.titleMedium)
+                LazyColumn(Modifier.weight(1f, fill = false)) { items(history, key = { it.id }) { track -> TrackRow(track) { onTrack(track) } } }
+                TextButton(onClick = { library.clearHistory() }) { Text(stringResource(R.string.clear_history)) }
+            }
             SearchState.Searching -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             SearchState.Fail -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.search_error))

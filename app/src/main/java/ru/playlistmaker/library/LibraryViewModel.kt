@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.playlistmaker.domain.Track
 
-class LibraryViewModel(private val db: LibraryDatabase) : ViewModel() {
+class LibraryViewModel(private val db: LibraryDatabase, private val historyStore: SearchHistory) : ViewModel() {
     private val mutablePlaylists = MutableStateFlow<List<Playlist>>(emptyList())
     val playlists = mutablePlaylists.asStateFlow()
     private val mutableFavorites = MutableStateFlow<List<Track>>(emptyList())
@@ -23,6 +23,12 @@ class LibraryViewModel(private val db: LibraryDatabase) : ViewModel() {
     private val mutableFavorite = MutableStateFlow(false)
     val favorite = mutableFavorite.asStateFlow()
     private var playlistId: Long? = null
+    private val mutableHistory = MutableStateFlow<List<Track>>(emptyList())
+    val history = mutableHistory.asStateFlow()
+    init { viewModelScope.launch { historyStore.ids.collect { ids ->
+        mutableHistory.value = withContext(Dispatchers.IO) { ids.mapNotNull { db.track(it) } }
+    } } }
+    fun clearHistory() = viewModelScope.launch { historyStore.clear() }
 
     fun refresh() = viewModelScope.launch {
         val data = withContext(Dispatchers.IO) { db.playlists() to db.favorites() }
@@ -36,7 +42,7 @@ class LibraryViewModel(private val db: LibraryDatabase) : ViewModel() {
         refresh(); onCreated()
     }
     fun saveAndOpen(track: Track, onReady: (Long) -> Unit) = viewModelScope.launch {
-        withContext(Dispatchers.IO) { db.storeTrack(track) }
+        withContext(Dispatchers.IO) { db.storeTrack(track); historyStore.add(track.id) }
         onReady(track.id)
     }
     fun loadTrack(id: Long) = viewModelScope.launch {

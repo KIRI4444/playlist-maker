@@ -6,7 +6,8 @@ data class Track(
     val artist: String,
     val durationMillis: Long,
     val artworkUrl: String?,
-    val previewUrl: String?
+    val previewUrl: String?,
+    val isFavorite: Boolean = false
 )
 
 interface TracksRepository {
