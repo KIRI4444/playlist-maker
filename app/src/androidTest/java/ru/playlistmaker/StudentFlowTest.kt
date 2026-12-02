@@ -102,6 +102,35 @@ class StudentFlowTest {
         waitFor(text(R.string.no_favorites))
         assertFalse(runBlocking { withContext(Dispatchers.IO) { db.isFavorite(item.id) } })
     }
+    @Test fun mergingAndDeletingPlaylistsRequireConfirmation() {
+        runBlocking { withContext(Dispatchers.IO) {
+            val source = db.createPlaylist("Source playlist", "", null)
+            val target = db.createPlaylist("Target playlist", "", null)
+            db.addToPlaylist(source, item)
+            db.addToPlaylist(target, item)
+        } }
+        compose.onNodeWithText(text(R.string.playlists)).performClick()
+        waitFor("Source playlist")
+        compose.onNodeWithText("Source playlist").performTouchInput { longClick() }
+        compose.onAllNodesWithText("Target playlist").onLast().performClick()
+        compose.onNodeWithText(text(R.string.merge_confirmation)).assertExists()
+        compose.onNodeWithText(text(R.string.cancel)).performClick()
+        compose.onNodeWithText("Source playlist").assertExists()
+        compose.onNodeWithText("Source playlist").performTouchInput { longClick() }
+        compose.onAllNodesWithText("Target playlist").onLast().performClick()
+        compose.onNodeWithText(text(R.string.confirm)).performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Source playlist").fetchSemanticsNodes().isEmpty() }
+        assertTrue(runBlocking { withContext(Dispatchers.IO) {
+            val playlists = db.playlists()
+            playlists.size == 1 && db.playlistTracks(playlists.single().id).map { it.id } == listOf(item.id)
+        } })
+        compose.onNodeWithText("Target playlist").performTouchInput { longClick() }
+        compose.onNodeWithText(text(R.string.delete_playlist)).performClick()
+        compose.onNodeWithText(text(R.string.delete_playlist_confirmation)).assertExists()
+        compose.onNodeWithText(text(R.string.confirm)).performClick()
+        waitFor(text(R.string.no_playlists))
+        assertTrue(runBlocking { withContext(Dispatchers.IO) { db.playlists().isEmpty() } })
+    }
     @Test fun emptyAndErrorSearchStatesAreReachable() {
         compose.onNodeWithText(text(R.string.search)).performClick()
         compose.onNode(hasSetTextAction()).performTextInput("emptyquery")
