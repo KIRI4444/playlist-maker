@@ -2,6 +2,8 @@ package ru.playlistmaker
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -110,10 +112,11 @@ fun EmptySearchIllustration(modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TrackRow(track: Track, onClick: () -> Unit) {
+fun TrackRow(track: Track, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val dark = LocalPlaylistDark.current
-    Row(Modifier.fillMaxWidth().height(61.dp).clickable(onClick = onClick).padding(start = 13.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(61.dp).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(start = 13.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         TrackArtwork(track.artworkUrl, Modifier.size(45.dp))
         Column(Modifier.weight(1f).padding(start = 8.dp)) {
             Text(track.name, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onBackground)

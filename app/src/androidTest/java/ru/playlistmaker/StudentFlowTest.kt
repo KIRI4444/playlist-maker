@@ -57,7 +57,7 @@ class StudentFlowTest {
 
     @Test fun playlistTrackAndFavoriteFlow() {
         compose.onNodeWithText(text(R.string.playlists)).performClick()
-        compose.onNodeWithText("+").performClick()
+        compose.onNodeWithContentDescription(text(R.string.new_playlist)).performClick()
         compose.onNodeWithText(text(R.string.playlist_name)).performTextInput("My Playlist")
         compose.onNodeWithText(text(R.string.playlist_description)).performTextInput("A description")
         compose.onNodeWithText(text(R.string.create)).performClick()
