@@ -2,6 +2,7 @@ package ru.playlistmaker
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,10 +15,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -35,10 +41,19 @@ fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onTrack: (Track
         ScreenHeader(R.string.search, onBack)
         OutlinedTextField(
             value = query,
-            onValueChange = { query = it; if (it.isBlank()) viewModel.clear() },
+            onValueChange = { query = it; viewModel.onQueryChanged(it) },
             modifier = Modifier.fillMaxWidth(), singleLine = true,
             placeholder = { Text(stringResource(R.string.search)) },
-            leadingIcon = { TextButton(onClick = { viewModel.search(query) }) { Text(stringResource(R.string.find)) } },
+            leadingIcon = {
+                val searchLabel = stringResource(R.string.find)
+                IconButton(onClick = { viewModel.search(query) }, modifier = Modifier.semantics { contentDescription = searchLabel }) {
+                    Canvas(Modifier.size(20.dp)) {
+                        val stroke = 2.dp.toPx()
+                        drawCircle(Color.DarkGray, radius = size.minDimension * 0.32f, center = Offset(size.width * 0.4f, size.height * 0.4f), style = Stroke(stroke))
+                        drawLine(Color.DarkGray, Offset(size.width * 0.63f, size.height * 0.63f), Offset(size.width * 0.9f, size.height * 0.9f), strokeWidth = stroke)
+                    }
+                }
+            },
             trailingIcon = {
                 if (query.isNotEmpty()) {
                     IconButton(onClick = { query = ""; viewModel.clear() }) { Text("×", style = MaterialTheme.typography.headlineSmall) }
