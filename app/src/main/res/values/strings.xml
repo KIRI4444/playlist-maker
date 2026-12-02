@@ -56,4 +56,6 @@
     <string name="merged_playlists">%1$s merged with %2$s</string>
     <string name="choose_cover">Choose cover</string>
     <string name="playlist_save_error">Could not save the playlist or read its cover.</string>
+    <string name="dark_theme">Dark theme</string>
+    <string name="track_duration">Duration</string>
 </resources>

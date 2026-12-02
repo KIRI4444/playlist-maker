@@ -17,7 +17,7 @@ import ru.playlistmaker.library.PlaylistsScreen
 import ru.playlistmaker.ui.SearchViewModel
 
 @Composable
-fun PlaylistHost(navController: NavHostController, searchViewModel: SearchViewModel, libraryViewModel: LibraryViewModel) {
+fun PlaylistHost(navController: NavHostController, searchViewModel: SearchViewModel, libraryViewModel: LibraryViewModel, darkTheme: Boolean = false, onDarkThemeChange: (Boolean) -> Unit = {}) {
     fun openTrack(id: Long) { navController.navigate("${PlaylistScreen.TRACK.name}/$id") }
     NavHost(navController = navController, startDestination = PlaylistScreen.HOME.name) {
         composable(PlaylistScreen.HOME.name) { MainScreen { navController.navigate(it.screen().name) } }
@@ -30,7 +30,7 @@ fun PlaylistHost(navController: NavHostController, searchViewModel: SearchViewMo
             val track by libraryViewModel.track.collectAsState()
             TrackDetailsScreen(track?.takeIf { it.id == id }, libraryViewModel, { navController.popBackStack() }) { navController.navigate(PlaylistScreen.NEW_PLAYLIST.name) }
         }
-        composable(PlaylistScreen.SETTINGS.name) { SettingsScreen { navController.popBackStack() } }
+        composable(PlaylistScreen.SETTINGS.name) { SettingsScreen(darkTheme, onDarkThemeChange) { navController.popBackStack() } }
         composable(PlaylistScreen.PLAYLISTS.name) {
             PlaylistsScreen(libraryViewModel, { navController.popBackStack() }, { navController.navigate(PlaylistScreen.NEW_PLAYLIST.name) }) { id -> navController.navigate("${PlaylistScreen.PLAYLIST.name}/$id") }
         }
