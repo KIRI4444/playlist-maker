@@ -51,4 +51,5 @@
     <plurals name="track_count"><item quantity="one">%d трек</item><item quantity="few">%d трека</item><item quantity="many">%d треков</item><item quantity="other">%d трека</item></plurals>
     <string name="search_history">История поиска</string>
     <string name="clear_history">Очистить историю</string>
+    <string name="merged_playlists">%1$s слит с %2$s</string>
 </resources>

@@ -1,5 +1,7 @@
 package ru.playlistmaker.library
 
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
@@ -20,25 +22,46 @@ import ru.playlistmaker.TrackArtwork
 import ru.playlistmaker.domain.Track
 import ru.playlistmaker.formatDuration
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistsScreen(vm: LibraryViewModel, onBack: () -> Unit, onCreate: () -> Unit, onOpen: (Long) -> Unit) {
     val playlists by vm.playlists.collectAsState()
     var delete by remember { mutableStateOf<Playlist?>(null) }
+    var source by remember { mutableStateOf<Playlist?>(null) }
+    var merge by remember { mutableStateOf<Pair<Playlist, Playlist>?>(null) }
+    val context = LocalContext.current
     LaunchedEffect(Unit) { vm.refresh() }
     Scaffold(floatingActionButton = { FloatingActionButton(onClick = onCreate) { Text("+") } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
             ScreenHeader(R.string.playlists, onBack)
             if (playlists.isEmpty()) Text(stringResource(R.string.no_playlists))
             LazyColumn { items(playlists, key = { it.id }) { playlist ->
-                Column(Modifier.fillMaxWidth().combinedClickable(onClick = { onOpen(playlist.id) }, onLongClick = { delete = playlist }).padding(vertical = 16.dp)) {
+                Column(Modifier.fillMaxWidth().combinedClickable(onClick = { onOpen(playlist.id) }, onLongClick = { source = playlist }).padding(vertical = 16.dp)) {
                     Text(playlist.name, style = MaterialTheme.typography.titleMedium)
                     Text(pluralStringResource(R.plurals.track_count, playlist.trackCount, playlist.trackCount))
                 }
             } }
         }
     }
+    source?.let { current ->
+        ModalBottomSheet(onDismissRequest = { source = null }) {
+            Text(stringResource(R.string.choose_merge_target), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+            val options = playlists.filter { it.id != current.id }
+            if (options.isEmpty()) Text(stringResource(R.string.no_merge_targets), modifier = Modifier.padding(16.dp))
+            options.forEach { target ->
+                Text(target.name, modifier = Modifier.fillMaxWidth().clickable { source = null; merge = current to target }.padding(16.dp))
+            }
+            TextButton(onClick = { source = null; delete = current }, modifier = Modifier.padding(16.dp)) { Text(stringResource(R.string.delete_playlist)) }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
     delete?.let { playlist -> ConfirmDialog(R.string.delete_playlist_confirmation, { vm.deletePlaylist(playlist.id) {}; delete = null }, { delete = null }) }
+    merge?.let { (from, target) ->
+        ConfirmDialog(R.string.merge_confirmation, {
+            vm.merge(from.id, target.id) { Toast.makeText(context, context.getString(R.string.merged_playlists, from.name, target.name), Toast.LENGTH_LONG).show() }
+            merge = null
+        }, { merge = null })
+    }
 }
 
 @Composable
@@ -83,6 +106,7 @@ fun PlaylistDetailsScreen(vm: LibraryViewModel, id: Long, onBack: () -> Unit, on
     var delete by remember { mutableStateOf(false) }
     var chooseMerge by remember { mutableStateOf(false) }
     var mergeTarget by remember { mutableStateOf<Playlist?>(null) }
+    val context = LocalContext.current
     LaunchedEffect(id) { vm.openPlaylist(id); vm.refresh() }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         ScreenHeader(R.string.playlists, onBack)
@@ -108,7 +132,7 @@ fun PlaylistDetailsScreen(vm: LibraryViewModel, id: Long, onBack: () -> Unit, on
         text = { Column { val options = playlists.filter { it.id != id }; if (options.isEmpty()) Text(stringResource(R.string.no_merge_targets)); options.forEach { target ->
             Text(target.name, modifier = Modifier.fillMaxWidth().clickable { chooseMerge = false; mergeTarget = target }.padding(vertical = 12.dp))
         } } }, confirmButton = { TextButton(onClick = { chooseMerge = false }) { Text(stringResource(R.string.cancel)) } })
-    mergeTarget?.let { target -> ConfirmDialog(R.string.merge_confirmation, { vm.merge(id, target.id, onBack); mergeTarget = null }, { mergeTarget = null }) }
+    mergeTarget?.let { target -> ConfirmDialog(R.string.merge_confirmation, { val sourceName = playlist?.name.orEmpty(); vm.merge(id, target.id) { Toast.makeText(context, context.getString(R.string.merged_playlists, sourceName, target.name), Toast.LENGTH_LONG).show(); onBack() }; mergeTarget = null }, { mergeTarget = null }) }
 }
 
 @Composable
