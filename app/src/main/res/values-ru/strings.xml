@@ -4,4 +4,14 @@
     <string name="playlists">Плейлисты</string>
     <string name="favorites">Избранное</string>
     <string name="settings">Настройки</string>
+    <string name="back">Назад</string>
+    <string name="clear_search">Очистить</string>
+    <string name="share_app">Поделиться приложением</string>
+    <string name="share_text">Попробуйте Playlist Maker: https://practicum.yandex.ru/</string>
+    <string name="share_chooser">Поделиться приложением</string>
+    <string name="write_developers">Написать разработчикам</string>
+    <string name="user_agreement">Пользовательское соглашение</string>
+    <string name="email_subject">Сообщение разработчикам и разработчицам приложения Playlist Maker</string>
+    <string name="email_body">Спасибо разработчикам и разработчицам за крутое приложение!</string>
+    <string name="no_app_found">Подходящее приложение не найдено</string>
 </resources>
